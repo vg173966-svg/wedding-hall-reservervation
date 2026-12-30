@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Smart Match — RoyalMandap{% endblock %}
+
+{% block content %}
+<div class="rm-card p-4 mb-4 bg-brand-soft">
+  <span class="rm-eyebrow">Personalized Venue Finder</span>
+  <h1 class="h3 fw-bold mb-1 mt-1"><i class="bi bi-stars text-accent me-2"></i>Smart Match</h1>
+  <p class="text-muted small mb-0">Tell us your celebration preferences and we will rank available, approved venues tailored to your needs.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-3">
+    <div class="rm-card p-3 p-md-4 sticky-lg-top" style="top: 88px;">
+      <h6 class="rm-serif fw-bold mb-3"><i class="bi bi-sliders me-2 text-brand"></i>Your Preferences</h6>
+      <form method="get" novalidate>
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger rm-alert small">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="mb-3">
+          <label for="{{ form.location.id_for_label }}" class="form-label small fw-semibold">{{ form.location.label }}</label>
+          {{ form.location }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.budget.id_for_label }}" class="form-label small fw-semibold">{{ form.budget.label }}</label>
+          {{ form.budget }}
+          {% if form.budget.errors %}<div class="text-danger small">{{ form.budget.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.guest_count.id_for_label }}" class="form-label small fw-semibold">{{ form.guest_count.label }}</label>
+          {{ form.guest_count }}
+          {% if form.guest_count.errors %}<div class="text-danger small">{{ form.guest_count.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.event_date.id_for_label }}" class="form-label small fw-semibold">{{ form.event_date.label }}</label>
+          {{ form.event_date }}
+          {% if form.event_date.errors %}<div class="text-danger small">{{ form.event_date.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label for="{{ form.start_time.id_for_label }}" class="form-label small fw-semibold">Start</label>
+            {{ form.start_time }}
+          </div>
+          <div class="col-6">
+            <label for="{{ form.end_time.id_for_label }}" class="form-label small fw-semibold">End</label>
+            {{ form.end_time }}
+          </div>
+          {% if form.end_time.errors %}<div class="text-danger small">{{ form.end_time.errors|striptags }}</div>{% endif %}
+        </div>
+        {% if form.required_facilities.field.queryset.exists %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold d-block">{{ form.required_facilities.label }}</label>
+            <div class="small bg-brand-soft p-2 rounded border" style="max-height: 180px; overflow-y: auto;">
+              {% for checkbox in form.required_facilities %}
+                <div class="form-check">
+                  {{ checkbox.tag }}
+                  <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-brand btn-sm"><i class="bi bi-stars me-1"></i>Find Best Matches</button>
+          <a href="{% url 'recommendations:finder' %}" class="btn btn-outline-secondary btn-sm">Reset</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-9">
+    {% if searched %}
+      {% if recommendations %}
+        <div class="d-flex flex-column gap-3">
+          {% for rec in recommendations %}
+            <div class="hall-card p-3 p-md-4">
+              <div class="row g-3 align-items-center">
+                <div class="col-md-4">
+                  {% with cover=rec.hall.primary_image %}
+                    {% if cover %}
+                      <img src="{{ cover.image.url }}" class="hall-card-img rounded-3" alt="{{ rec.hall.name }}">
+                    {% else %}
+                      <div class="hall-card-placeholder rounded-3"><i class="bi bi-building"></i></div>
+                    {% endif %}
+                  {% endwith %}
+                </div>
+                <div class="col-md-8">
+                  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                    <div>
+                      <span class="badge bg-brand-soft text-brand border me-1">#{{ forloop.counter }} Match</span>
+                      <a href="{% url 'halls:hall_detail' rec.hall.slug %}" class="h5 rm-serif fw-bold text-decoration-none text-dark">{{ rec.hall.name }}</a>
+                      <div class="small text-muted mt-1">
+                        <i class="bi bi-geo-alt text-brand me-1"></i>{{ rec.hall.city }}{% if rec.hall.state %}, {{ rec.hall.state }}{% endif %}
+                        &middot; <i class="bi bi-people text-brand ms-1 me-1"></i>{{ rec.hall.capacity_min }}–{{ rec.hall.capacity_max }} guests
+                        &middot; <strong>₹{{ rec.hall.base_price|floatformat:0|intcomma }}/day</strong>
+                      </div>
+                    </div>
+                    <div class="text-end">
+                      <div class="small text-muted">Match Score</div>
+                      <span class="badge bg-success fs-6">{{ rec.score|floatformat:1 }}%</span>
+                    </div>
+                  </div>
+
+                  <div class="progress mb-2" style="height: 6px;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ rec.score }}%;" aria-valuenow="{{ rec.score|floatformat:0 }}" aria-valuemin="0" aria-valuemax="100"></div>
+                  </div>
+
+                  <div class="small mb-2">
+                    {% if rec.review_count > 0 %}
+                      <span class="badge bg-warning text-dark me-1"><i class="bi bi-star-fill me-1"></i>{{ rec.bayesian_rating|floatformat:2 }} / 5</span>
+                      <span class="text-muted">({{ rec.review_count }} verified review{{ rec.review_count|pluralize }})</span>
+                    {% else %}
+                      <span class="badge bg-light text-muted border me-1">No reviews yet</span>
+                    {% endif %}
+                  </div>
+
+                  {% if rec.hall.facilities.all %}
+                    <div class="d-flex flex-wrap gap-1 mb-2">
+                      {% for f in rec.hall.facilities.all|slice:":6" %}
+                        <span class="badge bg-brand-soft text-dark border small fw-normal"><i class="bi {{ f.icon }} text-brand me-1"></i>{{ f.name }}</span>
+                      {% endfor %}
+                    </div>
+                  {% endif %}
+
+                  {% if rec.reasons %}
+                    <div class="small text-secondary mb-3">
+                      <strong>Why recommended:</strong>
+                      <ul class="mb-0 ps-3">
+                        {% for reason in rec.reasons %}
+                          <li>{{ reason }}</li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+                  {% endif %}
+
+                  <div class="d-flex flex-wrap justify-content-end gap-2 pt-2 border-top">
+                    <a href="{% url 'halls:hall_detail' rec.hall.slug %}" class="btn btn-outline-brand btn-sm">View Details</a>
+                    {% if user.is_authenticated and user.is_customer_role %}
+                      <a href="{% url 'bookings:booking_create' rec.hall.slug %}" class="btn btn-brand btn-sm">Reserve Venue</a>
+                    {% endif %}
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="rm-card p-5 text-center">
+          <i class="bi bi-calendar-x display-5 text-muted mb-3"></i>
+          <h4 class="fw-bold">No Eligible Venues Found</h4>
+          <p class="text-muted small mb-0">Try adjusting your expected guest count or choosing a different celebration date.</p>
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="rm-card p-5 text-center">
+        <i class="bi bi-stars display-4 text-accent mb-3"></i>
+        <h4 class="fw-bold">Enter Your Preferences</h4>
+        <p class="text-muted small mb-0">Smart Match filters approved, available wedding halls with matching capacity and ranks them for your celebration.</p>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

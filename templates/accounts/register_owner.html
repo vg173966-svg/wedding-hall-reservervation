@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Hall Owner Registration — RoyalMandap{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-9 col-lg-7">
+    <div class="rm-card p-4 p-md-5">
+      <span class="rm-eyebrow">Venue Partner Sign Up</span>
+      <h1 class="h3 fw-bold mb-1 mt-1">Hall Owner Registration</h1>
+      <p class="text-muted small mb-4">Register your venue business. Admin verification earns a Verified Host badge.</p>
+      <form method="post" novalidate data-loading-submit>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger rm-alert small">{{ form.non_field_errors }}</div>
+        {% endif %}
+        <div class="row g-3">
+          {% for field in form %}
+            <div class="{% if field.name == 'first_name' or field.name == 'last_name' or field.name == 'phone' or field.name == 'city' or field.name == 'business_name' or field.name == 'email' %}col-md-6{% else %}col-12{% endif %}">
+              <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}
+                <div class="form-text small">{{ field.help_text|safe }}</div>
+              {% endif %}
+              {% if field.errors %}
+                <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+        <div class="d-grid mt-4">
+          <button type="submit" class="btn btn-brand" data-loading-text="Creating account...">Create Hall Owner Account</button>
+        </div>
+      </form>
+      <p class="text-center small text-muted mt-4 mb-0">
+        Already registered? <a href="{% url 'accounts:login' %}" class="text-brand fw-semibold">Sign in</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

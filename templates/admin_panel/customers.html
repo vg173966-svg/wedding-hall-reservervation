@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Customer Management — Admin Console{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <span class="rm-eyebrow">Admin Directory</span>
+    <h1 class="h3 fw-bold mb-0 mt-1">Customer Management</h1>
+  </div>
+  <a href="{% url 'core:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Admin Console</a>
+</div>
+
+<div class="rm-card p-3 mb-4">
+  <form method="get" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width: 340px;" placeholder="Search username, name, email, or phone...">
+    <button type="submit" class="btn btn-brand btn-sm">Search</button>
+    {% if q %}<a href="{% url 'core:admin_customers' %}" class="btn btn-outline-secondary btn-sm">Reset</a>{% endif %}
+  </form>
+</div>
+
+<div class="rm-card p-3 p-md-4">
+  {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Customer</th><th>Email</th><th>Phone</th><th>City</th><th>Bookings</th><th>Status</th><th class="text-end">Action</th></tr>
+        </thead>
+        <tbody>
+          {% for c in page_obj %}
+            <tr>
+              <td class="fw-semibold">{{ c.get_full_name|default:c.username }}<div class="small text-muted">@{{ c.username }}</div></td>
+              <td>{{ c.email }}</td>
+              <td>{{ c.phone|default:"—" }}</td>
+              <td>{{ c.customer_profile.city|default:"—" }}</td>
+              <td>{{ c.booking_count }}</td>
+              <td>{% if c.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+              <td class="text-end">
+                <form method="post" action="{% url 'core:admin_user_toggle_active' c.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm {% if c.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">
+                    {% if c.is_active %}Deactivate{% else %}Activate{% endif %}
+                  </button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="text-muted text-center py-4 mb-0">No customers found.</p>
+  {% endif %}
+</div>
+{% endblock %}

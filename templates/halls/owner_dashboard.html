@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Owner Studio — RoyalMandap{% endblock %}
+
+{% block content %}
+<div class="rm-card p-4 p-md-5 mb-4 bg-brand-soft">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="rm-eyebrow">Venue Host Studio</span>
+      <h1 class="h3 fw-bold mb-1 mt-1">Welcome, {{ user.get_full_name|default:user.username }}</h1>
+      <div class="small text-muted">
+        {% if user.is_verified %}
+          <span class="badge bg-success"><i class="bi bi-patch-check me-1"></i>Verified Venue Owner</span>
+        {% else %}
+          <span class="badge bg-warning text-dark"><i class="bi bi-hourglass-split me-1"></i>Pending Admin Verification</span>
+        {% endif %}
+      </div>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'halls:owner_hall_create' %}" class="btn btn-brand btn-sm"><i class="bi bi-plus-circle me-1"></i>Add Wedding Hall</a>
+      <a href="{% url 'bookings:owner_booking_list' %}" class="btn btn-outline-brand btn-sm"><i class="bi bi-inbox me-1"></i>Booking Requests</a>
+      <a href="{% url 'payments:owner_revenue' %}" class="btn btn-outline-brand btn-sm"><i class="bi bi-graph-up-arrow me-1"></i>Revenue</a>
+      <a href="{% url 'accounts:owner_profile' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-person me-1"></i>Profile</a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Total Halls</div>
+      <div class="fs-3 fw-bold rm-serif text-brand">{{ stats.total_halls }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Pending Approvals</div>
+      <div class="fs-3 fw-bold rm-serif text-warning">{{ stats.pending_halls }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Total Bookings</div>
+      <div class="fs-3 fw-bold rm-serif">{{ stats.total_bookings }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Confirmed Bookings</div>
+      <div class="fs-3 fw-bold rm-serif text-success">{{ stats.confirmed_bookings }}</div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-3">
+    <div class="rm-card p-3 h-100 bg-brand-soft">
+      <div class="text-muted small">Verified Revenue</div>
+      <div class="fs-3 fw-bold rm-serif text-brand">₹{{ stats.verified_revenue|floatformat:0|intcomma }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="rm-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <span class="rm-eyebrow">Venue Portfolio</span>
+      <h5 class="rm-serif fw-bold mb-0">My Wedding Halls</h5>
+    </div>
+    <a href="{% url 'halls:owner_hall_create' %}" class="btn btn-outline-brand btn-sm"><i class="bi bi-plus-lg me-1"></i>New Hall</a>
+  </div>
+
+  {% if halls %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Venue</th><th>City</th><th>Capacity</th><th>Price/Day</th><th>Approval</th><th>Status</th><th>Bookings</th><th class="text-end">Manage</th></tr>
+        </thead>
+        <tbody>
+          {% for hall in halls %}
+            <tr>
+              <td>
+                <a href="{% url 'halls:hall_detail' hall.slug %}" class="fw-semibold text-decoration-none text-dark">{{ hall.name }}</a>
+                {% if hall.admin_notes and hall.status == 'REJECTED' %}
+                  <div class="small text-danger">Note: {{ hall.admin_notes }}</div>
+                {% endif %}
+              </td>
+              <td>{{ hall.city }}</td>
+              <td class="small">{{ hall.capacity_min }}–{{ hall.capacity_max }}</td>
+              <td class="fw-semibold">₹{{ hall.base_price|floatformat:0|intcomma }}</td>
+              <td>
+                {% if hall.status == 'APPROVED' %}<span class="badge bg-success">Approved</span>
+                {% elif hall.status == 'PENDING' %}<span class="badge bg-warning text-dark">Pending</span>
+                {% else %}<span class="badge bg-danger">Rejected</span>{% endif %}
+              </td>
+              <td>
+                {% if hall.is_active %}<span class="badge bg-info text-dark">Active</span>
+                {% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}
+              </td>
+              <td>
+                <span class="small">{{ hall.booking_count }} total</span>
+                {% if hall.pending_bookings %}<span class="badge bg-warning text-dark ms-1">{{ hall.pending_bookings }} new</span>{% endif %}
+              </td>
+              <td class="text-end">
+                <div class="btn-group btn-group-sm">
+                  <a href="{% url 'halls:owner_hall_images' hall.pk %}" class="btn btn-outline-secondary" title="Photos"><i class="bi bi-images"></i></a>
+                  <a href="{% url 'halls:owner_hall_edit' hall.pk %}" class="btn btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
+                  <form method="post" action="{% url 'halls:owner_hall_toggle_active' hall.pk %}" class="d-inline">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-warning" title="{% if hall.is_active %}Deactivate{% else %}Activate{% endif %}">
+                      <i class="bi {% if hall.is_active %}bi-pause-circle{% else %}bi-play-circle{% endif %}"></i>
+                    </button>
+                  </form>
+                  <a href="{% url 'halls:owner_hall_delete' hall.pk %}" class="btn btn-outline-danger" title="Delete"><i class="bi bi-trash"></i></a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="text-center py-4">
+      <p class="text-muted mb-3">You have not registered any wedding halls yet.</p>
+      <a href="{% url 'halls:owner_hall_create' %}" class="btn btn-brand btn-sm">Add Your First Hall</a>
+    </div>
+  {% endif %}
+</div>
+
+<div class="rm-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <span class="rm-eyebrow">Incoming Activity</span>
+      <h5 class="rm-serif fw-bold mb-0">Recent Booking Requests</h5>
+    </div>
+    <a href="{% url 'bookings:owner_booking_list' %}" class="btn btn-outline-brand btn-sm">View All Requests</a>
+  </div>
+  {% if recent_bookings %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Reference</th><th>Venue</th><th>Customer</th><th>Event Date</th><th>Guests</th><th>Status</th><th class="text-end">Action</th></tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+            <tr>
+              <td class="fw-semibold small">{{ b.reference_code }}</td>
+              <td>{{ b.hall.name }}</td>
+              <td>{{ b.customer_name }}</td>
+              <td>{{ b.event_date }}</td>
+              <td>{{ b.guest_count }}</td>
+              <td><span class="badge {{ b.status_badge_class }}">{{ b.get_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'bookings:booking_detail' b.reference_code %}" class="btn btn-sm btn-outline-brand">Review</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No booking requests received yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

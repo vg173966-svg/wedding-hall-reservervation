@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Manage Photos — {{ hall.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <span class="rm-eyebrow">Venue Gallery</span>
+    <h1 class="h3 fw-bold mb-0 mt-1">Photographs: {{ hall.name }}</h1>
+    <p class="text-muted small mb-0">Upload JPG, PNG, or WEBP photographs (maximum 5 MB per image).</p>
+  </div>
+  <a href="{% url 'halls:owner_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Studio</a>
+</div>
+
+<div class="rm-card p-4 mb-4">
+  <h6 class="rm-serif fw-bold mb-3">Upload New Photographs</h6>
+  <form method="post" enctype="multipart/form-data" data-loading-submit>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger rm-alert small">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="row g-3 align-items-end">
+      <div class="col-md-6">
+        <label class="form-label fw-semibold">{{ form.images.label }}</label>
+        {{ form.images }}
+        {% if form.images.errors %}<div class="text-danger small mt-1">{{ form.images.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="col-md-4">
+        <label class="form-label fw-semibold">Caption (optional)</label>
+        {{ form.caption }}
+      </div>
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-brand" data-loading-text="Uploading..."><i class="bi bi-upload me-1"></i>Upload</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3">
+  {% for img in images %}
+    <div class="col-sm-6 col-md-4 col-lg-3">
+      <div class="rm-card h-100 overflow-hidden">
+        <img src="{{ img.image.url }}" class="owner-thumb rounded-0" alt="{{ img.caption|default:hall.name }}">
+        <div class="p-3">
+          {% if img.is_primary %}
+            <span class="badge bg-success mb-2"><i class="bi bi-star-fill me-1"></i>Cover Photo</span>
+          {% endif %}
+          {% if img.caption %}<div class="small text-muted text-truncate mb-2">{{ img.caption }}</div>{% endif %}
+          <div class="d-flex gap-2">
+            {% if not img.is_primary %}
+              <form method="post" action="{% url 'halls:owner_hall_image_primary' hall.pk img.pk %}" class="flex-grow-1">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-brand btn-sm w-100">Set Cover</button>
+              </form>
+            {% endif %}
+            <form method="post" action="{% url 'halls:owner_hall_image_delete' hall.pk img.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('Remove this photograph?');" aria-label="Delete photograph"><i class="bi bi-trash"></i></button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="rm-card p-5 text-center text-muted">No photographs uploaded yet.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

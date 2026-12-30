@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Admin Console — RoyalMandap{% endblock %}
+
+{% block content %}
+<div class="rm-card p-4 p-md-5 mb-4 bg-brand-soft">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <span class="rm-eyebrow">Platform Administration</span>
+      <h1 class="h3 fw-bold mb-1 mt-1">RoyalMandap Admin Console</h1>
+      <p class="text-muted small mb-0">Manage hall approvals, host verification, customers, bookings, and verified revenue.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a href="{% url 'core:admin_halls' %}" class="btn btn-brand btn-sm"><i class="bi bi-check2-square me-1"></i>Hall Approvals</a>
+      <a href="{% url 'core:admin_owners' %}" class="btn btn-outline-brand btn-sm">Hall Owners</a>
+      <a href="{% url 'core:admin_customers' %}" class="btn btn-outline-brand btn-sm">Customers</a>
+      <a href="{% url 'core:admin_bookings' %}" class="btn btn-outline-brand btn-sm">Bookings</a>
+      <a href="{% url 'payments:admin_revenue' %}" class="btn btn-gold btn-sm"><i class="bi bi-graph-up-arrow me-1"></i>Revenue</a>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Total Customers</div>
+      <div class="fs-3 fw-bold rm-serif text-brand">{{ user_stats.total_customers }}</div>
+      <div class="small text-muted">{{ user_stats.active_customers }} active</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Total Owners</div>
+      <div class="fs-3 fw-bold rm-serif text-brand">{{ user_stats.total_owners }}</div>
+      <div class="small text-muted">{{ user_stats.verified_owners }} verified</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Total Halls</div>
+      <div class="fs-3 fw-bold rm-serif">{{ hall_stats.total }}</div>
+      <div class="small text-muted">{{ hall_stats.approved }} approved</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Pending Approvals</div>
+      <div class="fs-3 fw-bold rm-serif text-warning">{{ hall_stats.pending }}</div>
+      <div class="small text-muted">{{ hall_stats.rejected }} rejected</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100">
+      <div class="text-muted small">Total Bookings</div>
+      <div class="fs-3 fw-bold rm-serif text-primary">{{ booking_stats.total }}</div>
+      <div class="small text-muted">{{ booking_stats.confirmed }} confirmed</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="rm-card p-3 h-100 bg-brand-soft">
+      <div class="text-muted small">Verified Revenue</div>
+      <div class="fs-4 fw-bold rm-serif text-brand">₹{{ verified_revenue|floatformat:0|intcomma }}</div>
+      <div class="small text-muted"><a href="{% url 'payments:admin_revenue' %}" class="text-decoration-none">View Report</a></div>
+    </div>
+  </div>
+</div>
+
+{% if booking_stats.total > 0 %}
+  <div class="rm-card p-4 mb-4">
+    <h6 class="rm-serif fw-bold mb-3">Booking Status Distribution</h6>
+    <div style="max-height: 240px;">
+      <canvas id="bookingStatusChart" aria-label="Booking Status Distribution"></canvas>
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="rm-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="rm-serif fw-bold mb-0">Owners Pending Verification</h5>
+        <a href="{% url 'core:admin_owners' %}?verified=no" class="btn btn-sm btn-outline-brand">View All</a>
+      </div>
+      {% if pending_owners %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <tbody>
+              {% for owner in pending_owners %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ owner.owner_profile.business_name|default:owner.username }}</div>
+                    <div class="small text-muted">{{ owner.email }}</div>
+                  </td>
+                  <td class="text-end">
+                    <form method="post" action="{% url 'core:admin_owner_toggle_verify' owner.pk %}">
+                      {% csrf_token %}
+                      <input type="hidden" name="next" value="dashboard">
+                      <button type="submit" class="btn btn-success btn-sm"><i class="bi bi-patch-check me-1"></i>Verify</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">All Hall Owners are verified.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="rm-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="rm-serif fw-bold mb-0">Halls Pending Approval</h5>
+        <a href="{% url 'core:admin_halls' %}?status=PENDING" class="btn btn-sm btn-outline-brand">View All</a>
+      </div>
+      {% if pending_halls %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <tbody>
+              {% for hall in pending_halls %}
+                <tr>
+                  <td>
+                    <div class="fw-semibold">{{ hall.name }}</div>
+                    <div class="small text-muted">{{ hall.city }} &middot; by {{ hall.owner.username }}</div>
+                  </td>
+                  <td class="text-end">
+                    <a href="{% url 'core:admin_hall_review' hall.pk %}" class="btn btn-brand btn-sm">Review</a>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No wedding halls awaiting approval.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="rm-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="rm-serif fw-bold mb-0">Recent Platform Bookings</h5>
+    <a href="{% url 'core:admin_bookings' %}" class="btn btn-sm btn-outline-brand">View All Bookings</a>
+  </div>
+  {% if recent_bookings %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Reference</th><th>Venue</th><th>Customer</th><th>Event Date</th><th>Amount</th><th>Status</th><th class="text-end">Inspect</th></tr>
+        </thead>
+        <tbody>
+          {% for b in recent_bookings %}
+            <tr>
+              <td class="fw-semibold small">{{ b.reference_code }}</td>
+              <td>{{ b.hall.name }}</td>
+              <td>{{ b.customer_name }}</td>
+              <td>{{ b.event_date }}</td>
+              <td class="fw-semibold">₹{{ b.total_amount|floatformat:0|intcomma }}</td>
+              <td><span class="badge {{ b.status_badge_class }}">{{ b.get_status_display }}</span></td>
+              <td class="text-end"><a href="{% url 'bookings:booking_detail' b.reference_code %}" class="btn btn-sm btn-outline-brand">Inspect</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted small mb-0">No bookings recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{% if booking_stats.total > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const ctx = document.getElementById("bookingStatusChart");
+  if (!ctx || !window.Chart) return;
+  new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: ["Pending", "Confirmed", "Completed", "Cancelled", "Rejected"],
+      datasets: [{
+        label: "Bookings",
+        data: [
+          {{ booking_stats.pending }},
+          {{ booking_stats.confirmed }},
+          {{ booking_stats.completed }},
+          {{ booking_stats.cancelled }},
+          {{ booking_stats.rejected }}
+        ],
+        backgroundColor: ["#FF4D00", "#198754", "#050505", "#777777", "#dc3545"],
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+    }
+  });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Reserve {{ hall.name }} — RoyalMandap{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="rm-card p-4 p-md-5">
+      <span class="rm-eyebrow">Reservation Request</span>
+      <h1 class="h3 fw-bold mb-1 mt-1">Reserve {{ hall.name }}</h1>
+      <p class="text-muted small mb-4">Choose your celebration date, time slot, guest count, and contact details.</p>
+
+      <form method="post" novalidate data-loading-submit>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger rm-alert small">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        <h6 class="rm-eyebrow mb-3">Event Schedule &amp; Capacity</h6>
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <label for="{{ form.event_date.id_for_label }}" class="form-label fw-semibold">Event Date</label>
+            {{ form.event_date }}
+            {% if form.event_date.errors %}<div class="text-danger small mt-1">{{ form.event_date.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-md-4">
+            <label for="{{ form.start_time.id_for_label }}" class="form-label fw-semibold">Start Time</label>
+            {{ form.start_time }}
+            {% if form.start_time.errors %}<div class="text-danger small mt-1">{{ form.start_time.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-md-4">
+            <label for="{{ form.end_time.id_for_label }}" class="form-label fw-semibold">End Time</label>
+            {{ form.end_time }}
+            {% if form.end_time.errors %}<div class="text-danger small mt-1">{{ form.end_time.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.guest_count.id_for_label }}" class="form-label fw-semibold">Guest Count</label>
+            {{ form.guest_count }}
+            <div class="form-text small">{{ form.guest_count.help_text }}</div>
+            {% if form.guest_count.errors %}<div class="text-danger small mt-1">{{ form.guest_count.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-md-6 d-flex align-items-center">
+            <div id="booking-price-estimate"
+                 class="alert alert-info rm-alert py-2 px-3 small w-100 mb-0 fw-semibold"
+                 data-base-price="{{ hall.base_price }}"
+                 data-hourly-price="{{ hall.price_per_hour|default:0 }}">
+              Full-day rate: ₹{{ hall.base_price|floatformat:0|intcomma }}
+            </div>
+          </div>
+        </div>
+
+        <h6 class="rm-eyebrow mb-3">Customer Contact Details</h6>
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <label for="{{ form.customer_name.id_for_label }}" class="form-label fw-semibold">Full Name</label>
+            {{ form.customer_name }}
+            {% if form.customer_name.errors %}<div class="text-danger small mt-1">{{ form.customer_name.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.customer_email.id_for_label }}" class="form-label fw-semibold">Email Address</label>
+            {{ form.customer_email }}
+            {% if form.customer_email.errors %}<div class="text-danger small mt-1">{{ form.customer_email.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-md-6">
+            <label for="{{ form.customer_phone.id_for_label }}" class="form-label fw-semibold">Phone Number</label>
+            {{ form.customer_phone }}
+            {% if form.customer_phone.errors %}<div class="text-danger small mt-1">{{ form.customer_phone.errors|striptags }}</div>{% endif %}
+          </div>
+          <div class="col-12">
+            <label for="{{ form.customer_address.id_for_label }}" class="form-label fw-semibold">Address</label>
+            {{ form.customer_address }}
+          </div>
+          <div class="col-12">
+            <label for="{{ form.special_requests.id_for_label }}" class="form-label fw-semibold">Special Requests</label>
+            {{ form.special_requests }}
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <a href="{% url 'halls:hall_detail' hall.slug %}" class="btn btn-outline-secondary">Cancel</a>
+          <button type="submit" class="btn btn-brand" data-loading-text="Submitting...">Submit Booking Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="rm-card p-3 p-md-4 sticky-lg-top" style="top: 88px;">
+      {% with cover=hall.primary_image %}
+        {% if cover %}
+          <img src="{{ cover.image.url }}" class="hall-card-img rounded-3 mb-3" alt="{{ hall.name }}">
+        {% endif %}
+      {% endwith %}
+      <h5 class="rm-serif fw-bold mb-1">{{ hall.name }}</h5>
+      <p class="text-muted small mb-3"><i class="bi bi-geo-alt text-brand me-1"></i>{{ hall.city }}</p>
+      <ul class="list-unstyled small mb-0 border-top pt-3 d-flex flex-column gap-2">
+        <li><strong>Capacity:</strong> {{ hall.capacity_min }} – {{ hall.capacity_max }} guests</li>
+        <li><strong>Full-Day Price:</strong> ₹{{ hall.base_price|floatformat:0|intcomma }}</li>
+        {% if hall.price_per_hour %}
+          <li><strong>Hourly Rate (&lt;8 hrs):</strong> ₹{{ hall.price_per_hour|floatformat:0|intcomma }}/hr</li>
+        {% endif %}
+        <li class="text-muted mt-1">Final amount is verified server-side. Reservations remain <strong>Pending</strong> until confirmed by the venue host.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,60 @@
+{% load humanize %}
+<div class="card hall-card h-100">
+  <div class="hall-card-img-wrap">
+    {% with cover=hall.primary_image %}
+      {% if cover %}
+        <img src="{{ cover.image.url }}" class="hall-card-img" alt="{{ hall.name }}">
+      {% else %}
+        <div class="hall-card-placeholder">
+          <i class="bi bi-building"></i>
+        </div>
+      {% endif %}
+    {% endwith %}
+    <span class="rm-price-pill position-absolute bottom-0 end-0 m-2 shadow-sm">
+      ₹{{ hall.base_price|floatformat:0|intcomma }}<small class="text-muted fw-normal">/day</small>
+    </span>
+    <span class="badge bg-dark bg-opacity-75 position-absolute top-0 start-0 m-2">
+      {{ hall.get_hall_type_display }}
+    </span>
+  </div>
+
+  <div class="card-body d-flex flex-column p-3 p-md-4">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+      <h5 class="card-title rm-serif fw-bold mb-0">
+        <a href="{% url 'halls:hall_detail' hall.slug %}" class="text-decoration-none text-dark">{{ hall.name }}</a>
+      </h5>
+      {% if hall.rating_stats and hall.rating_stats.review_count > 0 %}
+        <span class="badge bg-warning text-dark flex-shrink-0">
+          <i class="bi bi-star-fill me-1"></i>{{ hall.rating_stats.weighted_rating|floatformat:1 }}
+        </span>
+      {% endif %}
+    </div>
+
+    <p class="text-muted small mb-2">
+      <i class="bi bi-geo-alt text-brand me-1"></i>{{ hall.city }}{% if hall.state %}, {{ hall.state }}{% endif %}
+    </p>
+    <p class="small text-secondary mb-3">
+      <i class="bi bi-people text-brand me-1"></i>{{ hall.capacity_min }} – {{ hall.capacity_max }} guests
+      {% if hall.rating_stats and hall.rating_stats.review_count > 0 %}
+        &middot; {{ hall.rating_stats.review_count }} review{{ hall.rating_stats.review_count|pluralize }}
+      {% endif %}
+    </p>
+
+    {% if hall.facilities.all %}
+      <div class="d-flex flex-wrap gap-1 mb-3">
+        {% for f in hall.facilities.all|slice:":3" %}
+          <span class="badge bg-brand-soft text-dark border small fw-normal">
+            <i class="bi {{ f.icon }} text-brand me-1"></i>{{ f.name }}
+          </span>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="mt-auto d-flex gap-2 pt-2 border-top">
+      <a href="{% url 'halls:hall_detail' hall.slug %}" class="btn btn-outline-brand btn-sm flex-grow-1">View Details</a>
+      {% if user.is_authenticated and user.is_customer_role and hall.is_bookable %}
+        <a href="{% url 'bookings:booking_create' hall.slug %}" class="btn btn-brand btn-sm">Reserve</a>
+      {% endif %}
+    </div>
+  </div>
+</div>

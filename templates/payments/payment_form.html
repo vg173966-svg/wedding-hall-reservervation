@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Submit Payment — {{ booking.reference_code }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+    <div class="rm-card p-4 p-md-5">
+      <span class="rm-eyebrow">Booking Payment</span>
+      <h1 class="h3 fw-bold mb-1 mt-1">Submit Payment Details</h1>
+      <p class="text-muted small mb-4">Booking <strong>{{ booking.reference_code }}</strong> — {{ booking.hall.name }}</p>
+
+      <div class="row g-2 small bg-brand-soft rounded-3 p-3 mb-4 border">
+        <div class="col-4"><strong>Total:</strong><br>₹{{ booking.total_amount|floatformat:2|intcomma }}</div>
+        <div class="col-4"><strong>Verified Paid:</strong><br>₹{{ paid|floatformat:2|intcomma }}</div>
+        <div class="col-4"><strong>Remaining:</strong><br><span class="text-brand fw-bold">₹{{ remaining|floatformat:2|intcomma }}</span></div>
+      </div>
+
+      {% if remaining > 0 %}
+        <form method="post" novalidate data-loading-submit>
+          {% csrf_token %}
+          {% if form.non_field_errors %}<div class="alert alert-danger rm-alert small">{{ form.non_field_errors }}</div>{% endif %}
+          {% for field in form %}
+            <div class="mb-3">
+              <label for="{{ field.id_for_label }}" class="form-label fw-semibold">{{ field.label }}</label>
+              {{ field }}
+              {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+              {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+            </div>
+          {% endfor %}
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a href="{% url 'bookings:booking_detail' booking.reference_code %}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-brand" data-loading-text="Submitting...">Submit Payment</button>
+          </div>
+        </form>
+      {% else %}
+        <div class="alert alert-success rm-alert mb-0">This booking is fully paid. Thank you!</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

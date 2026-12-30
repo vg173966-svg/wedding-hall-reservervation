@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Explore Wedding Halls — RoyalMandap{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <span class="rm-eyebrow">Curated Directory</span>
+    <h1 class="h3 fw-bold mb-1 mt-1">Explore Wedding Venues</h1>
+    <p class="text-muted small mb-0">{{ total_results }} approved venue{{ total_results|pluralize }} available to explore</p>
+  </div>
+  <a href="{% url 'recommendations:finder' %}" class="btn btn-outline-brand btn-sm">
+    <i class="bi bi-stars text-accent me-1"></i>Try Smart Match
+  </a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-3">
+    <div class="rm-card p-3 p-md-4 sticky-lg-top" style="top: 88px;">
+      <h6 class="rm-serif fw-bold mb-3"><i class="bi bi-sliders me-2 text-brand"></i>Refine Venues</h6>
+      <form method="get">
+        <div class="mb-3">
+          <label for="{{ form.q.id_for_label }}" class="form-label small fw-semibold">{{ form.q.label }}</label>
+          {{ form.q }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.city.id_for_label }}" class="form-label small fw-semibold">{{ form.city.label }}</label>
+          {{ form.city }}
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.hall_type.id_for_label }}" class="form-label small fw-semibold">{{ form.hall_type.label }}</label>
+          {{ form.hall_type }}
+        </div>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <label for="{{ form.min_guests.id_for_label }}" class="form-label small fw-semibold">{{ form.min_guests.label }}</label>
+            {{ form.min_guests }}
+          </div>
+          <div class="col-6">
+            <label for="{{ form.max_price.id_for_label }}" class="form-label small fw-semibold">{{ form.max_price.label }}</label>
+            {{ form.max_price }}
+          </div>
+        </div>
+        <div class="mb-3">
+          <label for="{{ form.sort_by.id_for_label }}" class="form-label small fw-semibold">{{ form.sort_by.label }}</label>
+          {{ form.sort_by }}
+        </div>
+        {% if form.facilities.field.queryset.exists %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold d-block">Facilities</label>
+            <div class="small bg-brand-soft p-2 rounded border" style="max-height: 180px; overflow-y: auto;">
+              {% for checkbox in form.facilities %}
+                <div class="form-check">
+                  {{ checkbox.tag }}
+                  <label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        {% endif %}
+        <div class="d-grid gap-2">
+          <button type="submit" class="btn btn-brand btn-sm"><i class="bi bi-search me-1"></i>Apply Filters</button>
+          <a href="{% url 'halls:hall_list' %}" class="btn btn-outline-secondary btn-sm">Clear All</a>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-9">
+    {% if page_obj.object_list %}
+      <div class="row g-4">
+        {% for hall in page_obj %}
+          <div class="col-md-6 col-xl-4">
+            {% include "partials/hall_card.html" with hall=hall %}
+          </div>
+        {% endfor %}
+      </div>
+      {% include "partials/pagination.html" %}
+    {% else %}
+      <div class="rm-card p-5 text-center">
+        <i class="bi bi-search display-5 text-brand mb-3"></i>
+        <h4 class="fw-bold">No Matching Venues Found</h4>
+        <p class="text-muted small mb-3">Try broadening your city, price range, or minimum guest count filters.</p>
+        <a href="{% url 'halls:hall_list' %}" class="btn btn-outline-brand btn-sm">Reset Filters</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

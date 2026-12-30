@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Hall Approvals — Admin Console{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <span class="rm-eyebrow">Venue Moderation</span>
+    <h1 class="h3 fw-bold mb-0 mt-1">Wedding Hall Approvals</h1>
+  </div>
+  <a href="{% url 'core:admin_dashboard' %}" class="btn btn-outline-secondary btn-sm">Back to Admin Console</a>
+</div>
+
+<div class="rm-card p-3 mb-4">
+  <form method="get" class="d-flex flex-wrap gap-2">
+    <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width: 280px;" placeholder="Search hall, city, owner...">
+    <select name="status" class="form-select form-select-sm" style="max-width: 200px;">
+      <option value="">All Statuses</option>
+      {% for val, label in status_choices %}
+        <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-brand btn-sm">Filter</button>
+  </form>
+</div>
+
+<div class="rm-card p-3 p-md-4">
+  {% if page_obj.object_list %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Venue</th><th>Owner</th><th>City</th><th>Capacity</th><th>Price/Day</th><th>Approval</th><th>Active</th><th class="text-end">Action</th></tr>
+        </thead>
+        <tbody>
+          {% for h in page_obj %}
+            <tr>
+              <td class="fw-semibold">{{ h.name }}<div class="small text-muted">{{ h.get_hall_type_display }}</div></td>
+              <td class="small">{{ h.owner.username }}{% if h.owner.is_verified %} <i class="bi bi-patch-check-fill text-success"></i>{% endif %}</td>
+              <td>{{ h.city }}</td>
+              <td class="small">{{ h.capacity_min }}–{{ h.capacity_max }}</td>
+              <td class="fw-semibold">₹{{ h.base_price|floatformat:0|intcomma }}</td>
+              <td>
+                {% if h.status == 'APPROVED' %}<span class="badge bg-success">Approved</span>
+                {% elif h.status == 'PENDING' %}<span class="badge bg-warning text-dark">Pending</span>
+                {% else %}<span class="badge bg-danger">Rejected</span>{% endif %}
+              </td>
+              <td>{% if h.is_active %}<span class="badge bg-info text-dark">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td>
+              <td class="text-end"><a href="{% url 'core:admin_hall_review' h.pk %}" class="btn btn-brand btn-sm">Review</a></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/pagination.html" %}
+  {% else %}
+    <p class="text-muted text-center py-4 mb-0">No wedding halls found.</p>
+  {% endif %}
+</div>
+{% endblock %}

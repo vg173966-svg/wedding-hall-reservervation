@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Payment Verification — RoyalMandap{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <span class="rm-eyebrow">Payment Ledger</span>
+    <h1 class="h3 fw-bold mb-0 mt-1">{% if scope == 'admin' %}All Platform Payments{% else %}Incoming Venue Payments{% endif %}</h1>
+  </div>
+  {% if scope == 'admin' %}
+    <a href="{% url 'payments:admin_revenue' %}" class="btn btn-brand btn-sm"><i class="bi bi-graph-up-arrow me-1"></i>Revenue Report</a>
+  {% else %}
+    <a href="{% url 'payments:owner_revenue' %}" class="btn btn-brand btn-sm"><i class="bi bi-graph-up-arrow me-1"></i>My Revenue</a>
+  {% endif %}
+</div>
+
+<div class="rm-card p-3 p-md-4">
+  {% if payments %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr><th>Ref / Txn ID</th><th>Booking</th><th>Venue</th><th>Amount</th><th>Method</th><th>Status</th><th>Verified</th><th class="text-end">Action</th></tr>
+        </thead>
+        <tbody>
+          {% for p in payments %}
+            <tr>
+              <td class="small">
+                <div class="fw-semibold">{{ p.payment_ref }}</div>
+                <div class="text-muted">{{ p.transaction_id }}</div>
+              </td>
+              <td class="small"><a href="{% url 'bookings:booking_detail' p.booking.reference_code %}" class="fw-semibold">{{ p.booking.reference_code }}</a></td>
+              <td class="small">{{ p.booking.hall.name }}</td>
+              <td class="fw-semibold">₹{{ p.amount|floatformat:2|intcomma }}</td>
+              <td class="small">{{ p.get_payment_method_display }}<div class="text-muted">{{ p.get_payment_type_display }}</div></td>
+              <td><span class="badge {{ p.status_badge_class }}">{{ p.get_status_display }}</span></td>
+              <td>{% if p.is_verified %}<i class="bi bi-patch-check-fill text-success"></i>{% else %}<span class="text-muted small">No</span>{% endif %}</td>
+              <td class="text-end">
+                <div class="d-inline-flex gap-1">
+                  {% if p.status == 'INITIATED' %}
+                    <form method="post" action="{% url 'payments:payment_verify' p.payment_ref %}">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="verify" class="btn btn-success btn-sm">Verify</button>
+                    </form>
+                    <form method="post" action="{% url 'payments:payment_verify' p.payment_ref %}">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="fail" class="btn btn-outline-danger btn-sm">Fail</button>
+                    </form>
+                  {% elif p.status == 'SUCCESS' %}
+                    <form method="post" action="{% url 'payments:payment_verify' p.payment_ref %}">
+                      {% csrf_token %}
+                      <button type="submit" name="action" value="refund" class="btn btn-outline-secondary btn-sm">Refund</button>
+                    </form>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-muted text-center py-4 mb-0">No payments recorded yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,245 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ hall.name }} — RoyalMandap{% endblock %}
+
+{% block content %}
+<nav aria-label="breadcrumb" class="mb-3">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{% url 'core:home' %}">Home</a></li>
+    <li class="breadcrumb-item"><a href="{% url 'halls:hall_list' %}">Venues</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ hall.name }}</li>
+  </ol>
+</nav>
+
+{% if not hall.is_bookable %}
+  <div class="alert alert-warning rm-alert mb-4">
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    <strong>Availability Notice:</strong> This hall is currently <strong>{{ hall.get_status_display }}</strong>{% if not hall.is_active %} and <strong>Deactivated</strong>{% endif %}. Customers cannot reserve it until approved and active.
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    {% with images=hall.images.all %}
+      {% if images %}
+        <div id="hallCarousel" class="carousel slide mb-3 shadow-sm rounded-4 overflow-hidden border" data-bs-ride="carousel">
+          <div class="carousel-inner">
+            {% for img in images %}
+              <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                <img src="{{ img.image.url }}" class="d-block gallery-main-img" alt="{{ img.caption|default:hall.name }}">
+                {% if img.caption %}
+                  <div class="carousel-caption d-none d-md-block bg-dark bg-opacity-50 rounded-pill px-3 py-1">
+                    <small>{{ img.caption }}</small>
+                  </div>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+          {% if images|length > 1 %}
+            <button class="carousel-control-prev" type="button" data-bs-target="#hallCarousel" data-bs-slide="prev" aria-label="Previous photo">
+              <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#hallCarousel" data-bs-slide="next" aria-label="Next photo">
+              <span class="carousel-control-next-icon" aria-hidden="true"></span>
+            </button>
+          {% endif %}
+        </div>
+        {% if images|length > 1 %}
+          <div class="rm-thumb-strip d-flex flex-wrap gap-2 mb-4">
+            {% for img in images %}
+              <img src="{{ img.image.url }}" class="{% if forloop.first %}active{% endif %}" alt="Thumbnail {{ forloop.counter }}">
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% else %}
+        <div class="hall-card-placeholder rounded-4 mb-4 border" style="height: 380px;">
+          <i class="bi bi-building"></i>
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    <div class="rm-card p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <span class="badge bg-brand-soft text-brand border mb-2">{{ hall.get_hall_type_display }}</span>
+          <h1 class="h2 fw-bold mb-1">{{ hall.name }}</h1>
+          <p class="text-muted mb-0">
+            <i class="bi bi-geo-alt text-brand me-1"></i>{{ hall.address }}, {{ hall.city }}{% if hall.state %}, {{ hall.state }}{% endif %}{% if hall.pincode %} — {{ hall.pincode }}{% endif %}
+          </p>
+        </div>
+        <div class="d-flex flex-column align-items-end gap-1">
+          {% if hall.owner.is_verified %}
+            <span class="badge bg-success"><i class="bi bi-patch-check me-1"></i>Verified Host</span>
+          {% endif %}
+          {% if rating_stats.review_count > 0 %}
+            <span class="badge bg-warning text-dark">
+              <i class="bi bi-star-fill me-1"></i>{{ rating_stats.weighted_rating|floatformat:2 }} / 5 ({{ rating_stats.review_count }})
+            </span>
+          {% endif %}
+        </div>
+      </div>
+      <hr>
+      <h5 class="rm-serif fw-bold mb-2">About This Venue</h5>
+      <p class="text-secondary mb-0">{{ hall.description|linebreaksbr }}</p>
+    </div>
+
+    <div class="rm-card p-4 mb-4">
+      <h5 class="rm-serif fw-bold mb-3"><i class="bi bi-stars text-accent me-2"></i>Facilities &amp; Amenities</h5>
+      {% if hall.facilities.all %}
+        <div class="d-flex flex-wrap gap-2">
+          {% for facility in hall.facilities.all %}
+            <span class="facility-pill" title="{{ facility.description }}">
+              <i class="bi {{ facility.icon }} text-brand"></i>{{ facility.name }}
+            </span>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">No specific facilities listed yet.</p>
+      {% endif %}
+    </div>
+
+    <div class="rm-card p-4 mb-4">
+      <h5 class="rm-serif fw-bold mb-3"><i class="bi bi-calendar2-week text-brand me-2"></i>Upcoming Reserved Slots</h5>
+      {% if upcoming_bookings %}
+        <div class="table-responsive">
+          <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+              <tr><th>Date</th><th>Start</th><th>End</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              {% for b in upcoming_bookings %}
+                <tr>
+                  <td class="fw-medium">{{ b.event_date }}</td>
+                  <td>{{ b.start_time|time:"g:i A" }}</td>
+                  <td>{{ b.end_time|time:"g:i A" }}</td>
+                  <td>
+                    {% if b.status == 'CONFIRMED' %}
+                      <span class="badge bg-danger">Reserved</span>
+                    {% else %}
+                      <span class="badge bg-warning text-dark">Pending Request</span>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="text-success small mb-0"><i class="bi bi-check-circle me-1"></i>All upcoming dates are currently open for booking requests.</p>
+      {% endif %}
+    </div>
+
+    <div class="rm-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h5 class="rm-serif fw-bold mb-0"><i class="bi bi-star-fill text-warning me-2"></i>Guest Reviews &amp; Rating</h5>
+          {% if rating_stats.review_count > 0 %}
+            <div class="small text-muted mt-1">
+              Weighted Rating: <strong class="text-brand">{{ rating_stats.weighted_rating|floatformat:2 }} / 5</strong>
+              &middot; Average: {{ rating_stats.avg_rating|floatformat:2 }}
+              &middot; {{ rating_stats.review_count }} verified review{{ rating_stats.review_count|pluralize }}
+            </div>
+          {% else %}
+            <div class="small text-muted mt-1">No customer reviews yet.</div>
+          {% endif %}
+        </div>
+        {% if reviewable_booking %}
+          <a href="{% url 'reviews:review_create' reviewable_booking.reference_code %}" class="btn btn-brand btn-sm">
+            <i class="bi bi-pencil-square me-1"></i>Write Review
+          </a>
+        {% endif %}
+      </div>
+
+      {% if reviews %}
+        <div class="d-flex flex-column gap-3">
+          {% for rev in reviews %}
+            <div class="border rounded-3 p-3 {% if not rev.is_visible %}bg-light opacity-75{% endif %}">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <div>
+                  <span class="badge bg-warning text-dark me-1"><i class="bi bi-star-fill"></i> {{ rev.rating }}/5</span>
+                  <strong>{{ rev.title|default:"Verified Guest Review" }}</strong>
+                  <div class="small text-muted">
+                    by {{ rev.customer.get_full_name|default:rev.customer.username }} &middot; {{ rev.created_at|date:"M d, Y" }}
+                    {% if not rev.is_visible %} &middot; <span class="text-danger">Hidden</span>{% endif %}
+                  </div>
+                </div>
+                {% if user.is_authenticated and user.is_admin_role %}
+                  <form method="post" action="{% url 'reviews:review_toggle_visibility' rev.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">{% if rev.is_visible %}Hide{% else %}Show{% endif %}</button>
+                  </form>
+                {% endif %}
+              </div>
+              <p class="small mb-2">{{ rev.comment }}</p>
+              {% if rev.owner_reply %}
+                <div class="rm-reply-box px-3 py-2 small rounded-end">
+                  <strong>Host Response:</strong> {{ rev.owner_reply }}
+                </div>
+              {% elif user.is_authenticated and user == hall.owner %}
+                <form method="post" action="{% url 'reviews:review_owner_reply' rev.pk %}" class="d-flex gap-2 mt-2">
+                  {% csrf_token %}
+                  <input type="text" name="owner_reply" class="form-control form-control-sm" placeholder="Write a response to this review..." required>
+                  <button type="submit" class="btn btn-outline-brand btn-sm">Reply</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-muted small mb-0">Verified reviews appear here once guests complete their celebrations at this venue.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="rm-card p-4 sticky-lg-top" style="top: 88px;">
+      <span class="rm-eyebrow">Venue Pricing</span>
+      <div class="my-2">
+        <span class="fs-2 fw-bold text-brand rm-serif">₹{{ hall.base_price|floatformat:0|intcomma }}</span>
+        <span class="text-muted small">/ full day</span>
+        {% if hall.price_per_hour %}
+          <div class="small text-secondary mt-1">
+            Shorter events (&lt; 8 hrs): <strong>₹{{ hall.price_per_hour|floatformat:0|intcomma }}/hr</strong>
+          </div>
+        {% endif %}
+      </div>
+
+      <ul class="list-unstyled small my-4 border-top border-bottom py-3 d-flex flex-column gap-2">
+        <li><i class="bi bi-people text-brand me-2"></i>Capacity: <strong>{{ hall.capacity_min }} – {{ hall.capacity_max }} guests</strong></li>
+        <li><i class="bi bi-building text-brand me-2"></i>Venue Type: <strong>{{ hall.get_hall_type_display }}</strong></li>
+        <li><i class="bi bi-person-badge text-brand me-2"></i>Host: <strong>{{ hall.owner.owner_profile.business_name|default:hall.owner.get_full_name|default:hall.owner.username }}</strong></li>
+      </ul>
+
+      {% if hall.is_bookable %}
+        {% if user.is_authenticated and user.is_customer_role %}
+          <div class="d-grid gap-2">
+            <a href="{% url 'bookings:booking_create' hall.slug %}" class="btn btn-brand btn-lg">
+              <i class="bi bi-calendar2-check me-1"></i>Request Reservation
+            </a>
+          </div>
+        {% elif not user.is_authenticated %}
+          <div class="d-grid gap-2">
+            <a href="{% url 'accounts:login' %}?next={% url 'bookings:booking_create' hall.slug %}" class="btn btn-brand">
+              Sign In to Reserve This Venue
+            </a>
+            <a href="{% url 'accounts:register_customer' %}" class="btn btn-outline-brand btn-sm">Create Customer Account</a>
+          </div>
+        {% elif user == hall.owner %}
+          <div class="d-grid gap-2">
+            <a href="{% url 'halls:owner_hall_edit' hall.pk %}" class="btn btn-outline-brand">Edit Venue Details</a>
+            <a href="{% url 'halls:owner_hall_images' hall.pk %}" class="btn btn-outline-secondary btn-sm">Manage Photographs</a>
+          </div>
+        {% elif user.is_admin_role %}
+          <div class="d-grid">
+            <a href="{% url 'core:admin_hall_review' hall.pk %}" class="btn btn-outline-brand">Review / Manage Venue</a>
+          </div>
+        {% else %}
+          <p class="small text-muted text-center mb-0">Sign in with a Customer account to reserve venues.</p>
+        {% endif %}
+      {% else %}
+        <button class="btn btn-secondary w-100" disabled>Currently Unavailable for Booking</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
